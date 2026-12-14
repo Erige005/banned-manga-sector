@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+library/
+*.pyc
+.DS_Store
+CLAUDE.md

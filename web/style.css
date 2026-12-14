@@ -1,0 +1,176 @@
+* { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body {
+  font: 14px/1.45 "Helvetica Neue", Helvetica, Arial, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+  color: #000;
+  background: #fff;
+}
+
+a { color: inherit; }
+
+button, .button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+button:hover, .button:hover { text-decoration-thickness: 2px; }
+
+input[type="text"] {
+  font: inherit;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #000;
+  padding: 2px 0;
+  background: transparent;
+  outline: none;
+}
+
+/* ---- library ---------------------------------------------------------- */
+
+.top {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  padding: 20px 32px;
+  border-bottom: 1px solid #000;
+}
+.top h1 { font-size: 14px; font-weight: 700; margin: 0; margin-right: auto; letter-spacing: 0.02em; }
+.top .status { color: #666; }
+.top input[type="file"] { display: none; }
+
+main { padding: 8px 32px 64px; }
+
+.series { margin-top: 32px; }
+.series h2 {
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 12px;
+  display: flex;
+  gap: 12px;
+}
+.series h2 span { font-weight: 400; color: #666; }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 28px 20px;
+}
+
+.vol { min-width: 0; }
+.vol a.cover {
+  display: block;
+  aspect-ratio: 2 / 3;
+  background: #eee;
+  border: 1px solid #000;
+  overflow: hidden;
+}
+.vol a.cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vol .bar { height: 2px; background: #ddd; margin-top: 6px; }
+.vol .bar i { display: block; height: 100%; background: #000; }
+.vol .name { margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vol .meta { color: #666; font-size: 12px; display: flex; gap: 10px; }
+.vol .meta button { margin-left: auto; visibility: hidden; }
+.vol:hover .meta button { visibility: visible; }
+
+.edit { margin-top: 8px; display: grid; gap: 6px; font-size: 12px; }
+.edit label { color: #666; }
+.edit .row { display: flex; gap: 12px; }
+.edit .row .del { margin-left: auto; }
+
+.empty { margin-top: 96px; max-width: 420px; }
+.empty p { margin: 0 0 10px; }
+.empty .muted { color: #666; }
+
+.drop {
+  position: fixed;
+  inset: 12px;
+  border: 2px solid #000;
+  background: rgba(255, 255, 255, 0.92);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  z-index: 10;
+}
+body.dragging .drop { display: flex; }
+
+/* ---- reader ----------------------------------------------------------- */
+
+body.reader {
+  background: #000;
+  color: #fff;
+  overflow: hidden;
+  height: 100vh;
+  user-select: none;
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: row-reverse; /* right-to-left spreads */
+  align-items: center;
+  justify-content: center;
+}
+
+.page { position: relative; flex: none; }
+.page img { display: block; width: 100%; height: 100%; }
+
+.ocr { position: absolute; inset: 0; }
+
+.tb {
+  position: absolute;
+  color: transparent;
+  white-space: nowrap;
+  line-height: 1.1;
+  user-select: text;
+  cursor: text;
+}
+.tb.v { writing-mode: vertical-rl; }
+.tb p { margin: 0; visibility: hidden; }
+.tb:hover, .tb.on {
+  z-index: 2;
+  background: #fff;
+  color: #000;
+  outline: 1px solid #000;
+  width: auto !important;
+  height: auto !important;
+}
+.tb:hover p, .tb.on p { visibility: visible; }
+.tb ::selection { background: #000; color: #fff; }
+
+.hud {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  gap: 24px;
+  align-items: baseline;
+  padding: 12px 20px;
+  background: #000;
+  border-bottom: 1px solid #333;
+  font-size: 13px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 5;
+}
+.hud.show { opacity: 1; }
+.hud .title { margin-right: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #aaa; }
+.hud .on { text-decoration: none; font-weight: 700; }
+
+.counter {
+  position: fixed;
+  right: 16px;
+  bottom: 10px;
+  font-size: 12px;
+  color: #666;
+  z-index: 5;
+}
