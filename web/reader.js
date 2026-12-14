@@ -172,12 +172,18 @@ $stage.addEventListener("click", (e) => {
   else go(-1);
 });
 
-let wheelLock = 0;
+// Horizontal swipes only. One swipe fires a burst of wheel events (plus momentum),
+// so turn once and wait for the burst to go quiet.
+let swipeSum = 0, swipeDone = false, swipeQuiet;
 addEventListener("wheel", (e) => {
-  const now = Date.now();
-  if (now < wheelLock || Math.abs(e.deltaY) < 20) return;
-  wheelLock = now + 250;
-  go(e.deltaY > 0 ? 1 : -1);
+  clearTimeout(swipeQuiet);
+  swipeQuiet = setTimeout(() => { swipeSum = 0; swipeDone = false; }, 200);
+  if (swipeDone || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  swipeSum += e.deltaX;
+  if (Math.abs(swipeSum) < 40) return;
+  swipeDone = true;
+  // Fingers moving right (negative deltaX) pull the left page in: forward in RTL.
+  go(swipeSum < 0 ? 1 : -1);
 }, { passive: true });
 
 let hudTimer;

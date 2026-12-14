@@ -39,8 +39,8 @@ OCR uses CUDA or Apple Silicon (MPS) when available. On an M-series Mac a page t
 
 | Key / action | |
 |---|---|
-| `←` / click left half / scroll down | next page (right-to-left) |
-| `→` / click right half / scroll up | previous page |
+| `←` / click left half / swipe right | next page (right-to-left) |
+| `→` / click right half / swipe left | previous page |
 | `Home` / `End` | first / last page |
 | `Esc` | back to the library |
 | move the mouse to the top edge | single / double page, shift spread |
