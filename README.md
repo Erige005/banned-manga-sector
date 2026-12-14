@@ -42,8 +42,12 @@ OCR uses CUDA or Apple Silicon (MPS) when available. On an M-series Mac a page t
 | `←` / click left half / swipe right | next page (right-to-left) |
 | `→` / click right half / swipe left | previous page |
 | `Home` / `End` | first / last page |
+| pinch / `+` `-` `0` | zoom in / out / reset |
+| two-finger scroll while zoomed | move around the page; swipe again at the edge to turn |
 | `Esc` | back to the library |
 | move the mouse to the top edge | single / double page, shift spread |
+
+Zoom stays on when you turn the page, and the view jumps to the top-right corner, where a manga page starts.
 
 Your place in every volume is saved. Volumes are grouped by series; the series is guessed from the file or folder name and can be changed with *edit*.
 

@@ -1,5 +1,8 @@
 const id = location.hash.slice(1);
 const $stage = document.getElementById("stage");
+const $spread = document.createElement("div");
+$spread.className = "spread";
+$stage.append($spread);
 const $hud = document.getElementById("hud");
 const $counter = document.getElementById("counter");
 const $ocrState = document.getElementById("ocr-state");
@@ -7,6 +10,7 @@ const $ocrState = document.getElementById("ocr-state");
 let book = null;
 let spreads = [];
 let cur = 0; // index into spreads
+let zoom = 1, panX = 0, panY = 0, W = 0, H = 0; // spread size at zoom 1, top-left on screen
 const ocrCache = new Map(); // page -> data
 const pref = {
   get(k, d) { try { return JSON.parse(localStorage.getItem("bms." + k)) ?? d; } catch { return d; } },
@@ -36,7 +40,7 @@ function spreadOf(page) {
 }
 
 function layout() {
-  const nodes = [...$stage.children];
+  const nodes = [...$spread.children];
   if (!nodes.length) return;
   const vw = innerWidth, vh = innerHeight;
   const ratios = spreads[cur].map((p) => book.pages[p].w / book.pages[p].h);
@@ -47,6 +51,25 @@ function layout() {
     n.style.width = h * ratios[k] + "px";
     n.style.setProperty("--s", h / pg.h);
   });
+  W = h * ratios.reduce((a, b) => a + b, 0);
+  H = h;
+  clampPan();
+}
+
+// Keep the spread on screen: centered on an axis where it fits, edge-to-edge where it doesn't.
+function clampPan() {
+  const vw = innerWidth, vh = innerHeight, w = W * zoom, h = H * zoom;
+  panX = w <= vw ? (vw - w) / 2 : Math.min(0, Math.max(vw - w, panX));
+  panY = h <= vh ? (vh - h) / 2 : Math.min(0, Math.max(vh - h, panY));
+  $spread.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+}
+
+function zoomAt(cx, cy, z) {
+  z = Math.max(1, Math.min(5, z));
+  panX = cx - ((cx - panX) * z) / zoom;
+  panY = cy - ((cy - panY) * z) / zoom;
+  zoom = z;
+  clampPan();
 }
 
 function textBox(b, pg) {
@@ -88,9 +111,10 @@ async function fillOcr(page, layer) {
   layer.replaceChildren(...data.blocks.map((b) => textBox(b, pg)));
 }
 
-function show() {
+// dir >= 0 lands on the top-right corner (where a page starts), dir < 0 on the bottom-left.
+function show(dir = 1) {
   const pages = spreads[cur];
-  $stage.replaceChildren(...pages.map((p) => {
+  $spread.replaceChildren(...pages.map((p) => {
     const wrap = document.createElement("div");
     wrap.className = "page";
     const img = document.createElement("img");
@@ -102,6 +126,8 @@ function show() {
     fillOcr(p, layer);
     return wrap;
   }));
+  panX = dir >= 0 ? -Infinity : Infinity;
+  panY = dir >= 0 ? Infinity : -Infinity;
   layout();
 
   const first = pages[0] + 1, last = pages[pages.length - 1] + 1;
@@ -129,7 +155,7 @@ function saveProgress(page) {
 
 function go(delta) {
   const next = Math.max(0, Math.min(spreads.length - 1, cur + delta));
-  if (next !== cur) { cur = next; show(); }
+  if (next !== cur) { cur = next; show(delta); }
 }
 
 function setMode(m) {
@@ -158,6 +184,9 @@ addEventListener("keydown", (e) => {
     case "ArrowRight": case "PageUp": go(-1); break;
     case "Home": cur = 0; show(); break;
     case "End": cur = spreads.length - 1; show(); break;
+    case "+": case "=": zoomAt(innerWidth / 2, innerHeight / 2, zoom * 1.25); break;
+    case "-": zoomAt(innerWidth / 2, innerHeight / 2, zoom / 1.25); break;
+    case "0": zoomAt(0, 0, 1); break;
     case "Escape": location.href = "/"; return;
     default: return;
   }
@@ -172,19 +201,37 @@ $stage.addEventListener("click", (e) => {
   else go(-1);
 });
 
-// Horizontal swipes only. One swipe fires a burst of wheel events (plus momentum),
-// so turn once and wait for the burst to go quiet.
-let swipeSum = 0, swipeDone = false, swipeQuiet;
+// Pinch zooms (Chrome reports it as ctrl+wheel). Two-finger scrolling pans when zoomed in.
+// A horizontal swipe turns the page, unless it starts where there is still room to pan.
+// One swipe fires a burst of wheel events (plus momentum), so decide once per burst.
+let burst = null, burstQuiet;
 addEventListener("wheel", (e) => {
-  clearTimeout(swipeQuiet);
-  swipeQuiet = setTimeout(() => { swipeSum = 0; swipeDone = false; }, 200);
-  if (swipeDone || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-  swipeSum += e.deltaX;
-  if (Math.abs(swipeSum) < 40) return;
-  swipeDone = true;
-  // Fingers moving right (negative deltaX) pull the left page in: forward in RTL.
-  go(swipeSum < 0 ? 1 : -1);
-}, { passive: true });
+  e.preventDefault();
+  if (e.ctrlKey) {
+    zoomAt(e.clientX, e.clientY, zoom * Math.exp(-e.deltaY * 0.01));
+    return;
+  }
+  clearTimeout(burstQuiet);
+  burstQuiet = setTimeout(() => { burst = null; }, 200);
+
+  const horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+  if (!burst) {
+    const roomLeft = panX < -0.5, roomRight = panX > innerWidth - W * zoom + 0.5;
+    const canPan = horiz ? (e.deltaX < 0 ? roomLeft : roomRight) : H * zoom > innerHeight;
+    burst = { mode: canPan ? "pan" : horiz ? "flip" : "none", sum: 0, done: false };
+  }
+  if (burst.mode === "pan") {
+    panX -= e.deltaX;
+    panY -= e.deltaY;
+    clampPan();
+  } else if (burst.mode === "flip" && !burst.done && horiz) {
+    burst.sum += e.deltaX;
+    if (Math.abs(burst.sum) < 40) return;
+    burst.done = true;
+    // Fingers moving right (negative deltaX) pull the left page in: forward in RTL.
+    go(burst.sum < 0 ? 1 : -1);
+  }
+}, { passive: false });
 
 let hudTimer;
 addEventListener("mousemove", (e) => {

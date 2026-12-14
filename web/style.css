@@ -104,6 +104,7 @@ body.dragging .drop { display: flex; }
 /* ---- reader ----------------------------------------------------------- */
 
 body.reader {
+  overscroll-behavior: none;
   background: #000;
   color: #fff;
   overflow: hidden;
@@ -114,10 +115,16 @@ body.reader {
 .stage {
   position: fixed;
   inset: 0;
+  overflow: hidden;
+}
+
+.spread {
+  position: absolute;
+  left: 0;
+  top: 0;
   display: flex;
   flex-direction: row-reverse; /* right-to-left spreads */
-  align-items: center;
-  justify-content: center;
+  transform-origin: 0 0;
 }
 
 .page { position: relative; flex: none; }
